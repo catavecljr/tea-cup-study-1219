@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>奶茶热量计算器 · 热量与糖量估算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#35435e;background:#f7f7fb;font:16px/1.55 "Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:3.2vw 24px 24px}header,.line,nav,.pair,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin-bottom:24px}h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:1px}small,footer,.note{color:#59647b;font-size:14px}article{display:grid;grid-template-columns:1.36fr 1fr;gap:24px;align-items:start}section,aside{border-radius:15px;background:white;overflow:hidden}section,.pad{padding:26px}button,select,input{font:inherit;color:inherit;border-radius:11px;padding:9px 12px;min-height:44px;border:1px solid #d6dae6;background:white;max-width:100%;min-width:0}button,select{cursor:pointer}button:hover{background:#f0eff8}button[aria-pressed=true]{color:#394760;background:#dfe7f7;border-color:#acbbd8}button:focus-visible,input:focus,select:focus{outline:3px solid #cf8039;outline-offset:2px}nav{background:#f5f5fa;padding:4px;border-radius:14px}nav button{flex:1;border:none;background:transparent;font-weight:bold}label,h2{display:block;font-size:16px;font-weight:bold;margin:20px 0 8px}select,input{display:block;width:100%}.pair>*{flex:1;min-width:0}.row{gap:6px}.row button{flex:1;padding:7px 0;font-size:15px}.row small{display:block;color:inherit;font-size:12px}.chips{display:flex;gap:7px;flex-wrap:wrap}.chips button{padding:6px 11px;font-size:14px;min-height:39px}.chips span{margin-left:4px;font-size:12px}aside{position:sticky;top:16px}.hero{background:#e9eef9;color:#35435e;padding:24px 26px;position:relative}.hero h2{font-size:21px;margin:0 0 15px;max-width:72%}.hero small{color:#53607a}.hero strong{font: bold 62px/1.15 Arial;letter-spacing:-2px;margin-right:6px;color:#78526b}.hero svg{position:absolute;width:25%;right:5%;top:12%}.hero p{margin-top:14px;font-size:14px;overflow-wrap:anywhere}.line{font-size:15px;margin-top:11px}.line b{font-variant-numeric:tabular-nums}.track{height:7px;border-radius:5px;background:#f0f1f6;margin:5px 0 13px;overflow:hidden}.track div{background:#97abd2;height:100%}.pad>h2:first-child{margin-top:0}.note{padding-top:14px;margin-top:16px;border-top:1px solid #dce5e0}footer{margin-top:20px;text-align:center}#copy{width:100%;margin-top:18px}#msg{margin-top:8px;font-size:14px;color:#8e4017}#quick{display:none} [hidden]{display:none!important} #err{color:#913609}#reset{font-size:14px}
+@media(max-width:800px){article{display:block}main{max-width:640px;padding:20px 12px 90px}section,.pad,.hero{padding:18px 14px}header{margin-bottom:14px}aside{margin-top:16px;position:static}.row button{font-size:14px}nav button{font-size:15px;padding:6px}.hero strong{font-size:48px}#quick{display:flex;align-items:center;justify-content:space-between;position:fixed;bottom:0;left:0;width:100%;background:#e9eef9;color:#35435e;text-decoration:none;padding:14px 20px calc(14px + env(safe-area-inset-bottom));z-index:1}#quick b{color:#78526b}#reset{padding:5px 10px}.chips button{padding:5px 8px}header small{font-size:13px}}
+</style></head><body><main>
+<header><div><h1>奶茶热量计算器</h1><small>13 个品牌 · 114 款饮品 · 每杯估算</small></div><button id="reset">重置</button></header>
+<article><section><nav aria-label="估算方式"><button id="menu">按饮品查</button><button id="recipe">按配料算</button></nav>
+<div id="catalog"><div class="pair"><div><label for="brand">品牌</label><select id="brand"></select></div><div><label for="q">搜索饮品</label><input id="q" type="search" placeholder="名称或首字母" autocomplete="off"></div></div>
+<label for="drink">选择饮品</label><select id="drink"></select><p id="msg" role="status"></p></div>
+<div id="custom" hidden><div class="pair"><div><label for="tea">茶底</label><select id="tea"></select></div><div><label for="milk">奶基底</label><select id="milk"></select></div></div>
+<label for="syrup">自定糖量（g/100 ml）</label><input id="syrup" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="留空时按糖度估算" aria-describedby="err"><p id="err" role="status"></p></div>
+<h2>杯型</h2><div id="sizes" class="row"></div><div id="sweet"><h2>糖度</h2><div id="sugars" class="row"></div></div><h2>冰量</h2><div id="ices" class="row"></div>
+<h2>额外加料 <small>每项一份，可多选，单位 kcal</small></h2><div id="extras" class="chips"></div>
+</section>
+<aside id="result"><div class="hero">
+<svg aria-hidden="true" viewBox="0 0 110 150" fill="none" transform="rotate(9)"><path d="M60 65L76 6" stroke="#ffd894" stroke-width="10"/><path d="M12 38H98L87 134Q86 141 76 141H34Q24 141 23 134Z" fill="#d3f1df" stroke="#fbfdf6" stroke-width="4"/><path id="liquid" d="M17 61Q34 52 53 61T93 61L85 133Q84 138 77 138H33Q26 138 25 133Z" fill="#e9b776"/><path d="M9 38Q9 30 16 30H94Q101 30 101 38V43H9Z" fill="#ffefcf"/><g fill="#633934"><circle cx="36" cy="124" r="7"/><circle cx="56" cy="127" r="7"/><circle cx="74" cy="122" r="7"/><circle cx="48" cy="110" r="7"/><circle cx="68" cy="101" r="6"/></g><path d="M27 58L31 95" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="6"/></svg>
+<h2 id="name"></h2><small>每杯热量约为</small><div><strong id="kcal"></strong> kcal</div><p id="spec"></p></div>
+<div class="pad"><div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><h2 style="margin-top:0">热量来自哪里？</h2><div id="bars"></div><div id="comparison"></div><p class="note" id="note"></p><button id="copy">复制这杯的结果</button><textarea id="manual" hidden readonly aria-label="手动复制"></textarea></div></aside></article>
+<footer>课程演示 · 估算值仅供参考，不能替代品牌营养标签。计算在本机完成，不上传点单信息。</footer>
+<a id="quick" href="#result"><b id="summary"></b>查看明细</a></main>
+<script type="application/json" id="drink-data">{"meta":{"version":"1.0.0","reference":"中杯 · 全糖 · 去冰","disclaimer":"数据为公开信息整理的估算值，非品牌官方营养表，仅供日常参考。"},"sizes":[{"name":"小杯","ml":400,"factor":0.78},{"name":"中杯","ml":500,"factor":1.0},{"name":"大杯","ml":640,"factor":1.22},{"name":"超大杯","ml":780,"factor":1.42}],"sugar_levels":[{"name":"无糖","factor":0.0,"syrup_g_per_100ml":0.0},{"name":"三分糖","factor":0.4,"syrup_g_per_100ml":3.0},{"name":"五分糖","factor":0.6,"syrup_g_per_100ml":5.0},{"name":"七分糖","factor":0.8,"syrup_g_per_100ml":6.5},{"name":"全糖","factor":1.0,"syrup_g_per_100ml":8.0}],"ice_levels":[{"name":"热饮","liquid_factor":1.02},{"name":"去冰","liquid_factor":1.0},{"name":"少冰","liquid_factor":0.98},{"name":"正常冰","liquid_factor":0.94},{"name":"多冰","liquid_factor":0.9}],"tea_bases":[{"id":"greentea","name":"绿茶","kcal_per_100ml":2.0},{"id":"jasmine","name":"茉莉绿茶","kcal_per_100ml":2.0},{"id":"oolong","name":"乌龙茶","kcal_per_100ml":2.0},{"id":"blacktea","name":"红茶","kcal_per_100ml":2.5},{"id":"sijichun","name":"四季春","kcal_per_100ml":2.0},{"id":"puer","name":"普洱/黑茶","kcal_per_100ml":3.0},{"id":"water","name":"无茶底","kcal_per_100ml":0.0}],"milk_bases":[{"id":"none","name":"不加奶","kcal_per_100ml":0.0,"share":0.0},{"id":"fresh","name":"鲜牛奶","kcal_per_100ml":62.0,"share":0.35},{"id":"creamer","name":"植脂末(奶茶粉)","kcal_per_100ml":78.0,"share":0.3},{"id":"thick","name":"厚乳/淡奶","kcal_per_100ml":105.0,"share":0.3},{"id":"coconut","name":"生椰乳","kcal_per_100ml":60.0,"share":0.3},{"id":"oat","name":"燕麦奶","kcal_per_100ml":46.0,"share":0.35}],"toppings":[{"id":"zhenzhu","name":"珍珠","kcal":150,"sugar":26,"aliases":["粉圆","小珍珠"]},{"id":"boba","name":"波霸","kcal":160,"sugar":28,"aliases":["大珍珠","波波"]},{"id":"yeguo","name":"椰果","kcal":60,"sugar":14,"aliases":["椰子果"]},{"id":"naigai","name":"奶盖","kcal":160,"sugar":9,"aliases":["奶盖霜","芝士奶盖"]},{"id":"buding","name":"布丁","kcal":90,"sugar":13,"aliases":["鸡蛋布丁"]},{"id":"yuni","name":"芋泥","kcal":200,"sugar":22,"aliases":["香芋泥"]},{"id":"xiancao","name":"烧仙草","kcal":70,"sugar":15,"aliases":["仙草"]},{"id":"ximi","name":"西米","kcal":120,"sugar":20,"aliases":[]},{"id":"yanmai","name":"燕麦","kcal":110,"sugar":18,"aliases":["燕麦粒"]},{"id":"shuangpinai","name":"双皮奶","kcal":160,"sugar":16,"aliases":["奶冻"]},{"id":"hongdou","name":"红豆","kcal":130,"sugar":24,"aliases":["蜜红豆"]},{"id":"yuyuan","name":"芋圆","kcal":140,"sugar":24,"aliases":[]},{"id":"mashu","name":"麻薯","kcal":120,"sugar":18,"aliases":["麻糬"]},{"id":"bingqilin","name":"冰淇淋","kcal":130,"sugar":15,"aliases":["冰激凌"]}],"drinks":[{"id":"喜茶-多肉葡萄","brand":"喜茶","name":"多肉葡萄","aliases":["葡萄"],"category":"水果茶","py":"drptpt","base_kcal":330.0,"base_sugar_g":52.0,"components":{"tea":33.0,"fruit":151.8,"syrup":132.0,"topping":13.2}},{"id":"喜茶-芝芝莓莓","brand":"喜茶","name":"芝芝莓莓","aliases":["莓莓","草莓"],"category":"水果茶","py":"zzmmmmcm","base_kcal":340.0,"base_sugar_g":48.0,"components":{"tea":34.0,"fruit":156.4,"syrup":136.0,"topping":13.6}},{"id":"喜茶-满杯红柚","brand":"喜茶","name":"满杯红柚","aliases":["红柚","西柚"],"category":"果饮","py":"mbhyhyxy","base_kcal":250.0,"base_sugar_g":46.0,"components":{"tea":25.0,"fruit":87.5,"syrup":137.5}},{"id":"喜茶-芝芝芒芒","brand":"喜茶","name":"芝芝芒芒","aliases":["芒果"],"category":"水果茶","py":"zzmmmg","base_kcal":350.0,"base_sugar_g":50.0,"components":{"tea":35.0,"fruit":161.0,"syrup":140.0,"topping":14.0}},{"id":"喜茶-多肉桃桃","brand":"喜茶","name":"多肉桃桃","aliases":["桃桃","蜜桃"],"category":"水果茶","py":"drttttmt","base_kcal":300.0,"base_sugar_g":45.0,"components":{"tea":30.0,"fruit":138.0,"syrup":120.0,"topping":12.0}},{"id":"喜茶-烤黑糖波波牛乳","brand":"喜茶","name":"烤黑糖波波牛乳","aliases":["黑糖波波","波波牛乳"],"category":"奶茶小料","py":"khtbbnrhtbbbbnr","base_kcal":380.0,"base_sugar_g":40.0,"components":{"tea":53.2,"milk":106.4,"syrup":83.6,"topping":136.8}},{"id":"喜茶-芋泥波波牛乳","brand":"喜茶","name":"芋泥波波牛乳","aliases":["芋泥"],"category":"奶茶小料","py":"ynbbnryn","base_kcal":400.0,"base_sugar_g":38.0,"components":{"tea":56.0,"milk":112.0,"syrup":88.0,"topping":144.0}},{"id":"喜茶-纯绿妍","brand":"喜茶","name":"纯绿妍","aliases":["绿妍","纯茶"],"category":"纯茶","py":"clylycc","base_kcal":5.0,"base_sugar_g":0.0,"components":{"tea":5.0}},{"id":"喜茶-芝芝绿妍","brand":"喜茶","name":"芝芝绿妍","aliases":["绿妍奶盖"],"category":"奶盖茶","py":"zzlylyng","base_kcal":240.0,"base_sugar_g":20.0,"components":{"tea":81.6,"syrup":57.6,"topping":100.8}},{"id":"喜茶-芝芝金凤茶王","brand":"喜茶","name":"芝芝金凤茶王","aliases":["金凤"],"category":"奶盖茶","py":"zzjfcwjf","base_kcal":250.0,"base_sugar_g":22.0,"components":{"tea":85.0,"syrup":60.0,"topping":105.0}},{"id":"喜茶-多肉青提","brand":"喜茶","name":"多肉青提","aliases":["青提"],"category":"水果茶","py":"drqtqt","base_kcal":300.0,"base_sugar_g":48.0,"components":{"tea":30.0,"fruit":138.0,"syrup":120.0,"topping":12.0}},{"id":"喜茶-杨枝甘露","brand":"喜茶","name":"杨枝甘露","aliases":[],"category":"水果茶","py":"yzgl","base_kcal":380.0,"base_sugar_g":55.0,"components":{"tea":38.0,"fruit":174.8,"syrup":152.0,"topping":15.2}},{"id":"奈雪的茶-霸气芝士草莓","brand":"奈雪的茶","name":"霸气芝士草莓","aliases":["霸气草莓"],"category":"水果茶","py":"bqzscmbqcm","base_kcal":350.0,"base_sugar_g":50.0,"components":{"tea":35.0,"fruit":161.0,"syrup":140.0,"topping":14.0}},{"id":"奈雪的茶-霸气橙子","brand":"奈雪的茶","name":"霸气橙子","aliases":["霸气橙"],"category":"水果茶","py":"bqczbqc","base_kcal":240.0,"base_sugar_g":45.0,"components":{"tea":24.0,"fruit":110.4,"syrup":96.0,"topping":9.6}},{"id":"奈雪的茶-霸气葡萄","brand":"奈雪的茶","name":"霸气葡萄","aliases":[],"category":"水果茶","py":"bqpt","base_kcal":320.0,"base_sugar_g":50.0,"components":{"tea":32.0,"fruit":147.2,"syrup":128.0,"topping":12.8}},{"id":"奈雪的茶-霸气芒果","brand":"奈雪的茶","name":"霸气芒果","aliases":[],"category":"水果茶","py":"bqmg","base_kcal":330.0,"base_sugar_g":52.0,"components":{"tea":33.0,"fruit":151.8,"syrup":132.0,"topping":13.2}},{"id":"奈雪的茶-鸭屎香宝藏茶","brand":"奈雪的茶","name":"鸭屎香宝藏茶","aliases":["鸭屎香"],"category":"奶茶","py":"ysxbzcysx","base_kcal":300.0,"base_sugar_g":30.0,"components":{"tea":66.0,"milk":138.0,"syrup":96.0}},{"id":"奈雪的茶-金色山脉宝藏茶","brand":"奈雪的茶","name":"金色山脉宝藏茶","aliases":["金色山脉"],"category":"奶茶","py":"jssmbzcjssm","base_kcal":320.0,"base_sugar_g":32.0,"components":{"tea":70.4,"milk":147.2,"syrup":102.4}},{"id":"奈雪的茶-芝士奶盖四季春","brand":"奈雪的茶","name":"芝士奶盖四季春","aliases":["四季春"],"category":"奶盖茶","py":"zsngsjcsjc","base_kcal":260.0,"base_sugar_g":24.0,"components":{"tea":88.4,"syrup":62.4,"topping":109.2}},{"id":"奈雪的茶-奈雪奶茶","brand":"奈雪的茶","name":"奈雪奶茶","aliases":["经典奶茶"],"category":"奶茶","py":"nxncjdnc","base_kcal":340.0,"base_sugar_g":34.0,"components":{"tea":74.8,"milk":156.4,"syrup":108.8}},{"id":"奈雪的茶-芋泥宝藏茶","brand":"奈雪的茶","name":"芋泥宝藏茶","aliases":["芋泥"],"category":"奶茶小料","py":"ynbzcyn","base_kcal":380.0,"base_sugar_g":40.0,"components":{"tea":53.2,"milk":106.4,"syrup":83.6,"topping":136.8}},{"id":"奈雪的茶-霸气杨梅","brand":"奈雪的茶","name":"霸气杨梅","aliases":["杨梅"],"category":"水果茶","py":"bqymym","base_kcal":280.0,"base_sugar_g":48.0,"components":{"tea":28.0,"fruit":128.8,"syrup":112.0,"topping":11.2}},{"id":"蜜雪冰城-冰鲜柠檬水","brand":"蜜雪冰城","name":"冰鲜柠檬水","aliases":["柠檬水"],"category":"果饮","py":"bxnmsnms","base_kcal":120.0,"base_sugar_g":28.0,"components":{"tea":12.0,"fruit":42.0,"syrup":66.0}},{"id":"蜜雪冰城-珍珠奶茶","brand":"蜜雪冰城","name":"珍珠奶茶","aliases":["原味奶茶"],"category":"奶茶小料","py":"zzncywnc","base_kcal":320.0,"base_sugar_g":38.0,"components":{"tea":44.8,"milk":89.6,"syrup":70.4,"topping":115.2}},{"id":"蜜雪冰城-摇摇奶昔","brand":"蜜雪冰城","name":"摇摇奶昔","aliases":["奶昔"],"category":"冰淇淋","py":"yynxnx","base_kcal":300.0,"base_sugar_g":36.0,"components":{"milk":186.0,"syrup":114.0}},{"id":"蜜雪冰城-芒果圣代","brand":"蜜雪冰城","name":"芒果圣代","aliases":["圣代"],"category":"冰淇淋","py":"mgsdsd","base_kcal":220.0,"base_sugar_g":30.0,"components":{"milk":136.4,"syrup":83.6}},{"id":"蜜雪冰城-摩天脆脆","brand":"蜜雪冰城","name":"摩天脆脆","aliases":["脆脆"],"category":"冰淇淋","py":"mtcccc","base_kcal":300.0,"base_sugar_g":32.0,"components":{"milk":186.0,"syrup":114.0}},{"id":"蜜雪冰城-芝士奶盖四季春","brand":"蜜雪冰城","name":"芝士奶盖四季春","aliases":["奶盖四季春"],"category":"奶盖茶","py":"zsngsjcngsjc","base_kcal":250.0,"base_sugar_g":26.0,"components":{"tea":85.0,"syrup":60.0,"topping":105.0}},{"id":"蜜雪冰城-满杯百香果","brand":"蜜雪冰城","name":"满杯百香果","aliases":["百香果"],"category":"水果茶","py":"mbbxgbxg","base_kcal":200.0,"base_sugar_g":40.0,"components":{"tea":20.0,"fruit":92.0,"syrup":80.0,"topping":8.0}},{"id":"蜜雪冰城-布丁奶茶","brand":"蜜雪冰城","name":"布丁奶茶","aliases":["布丁"],"category":"奶茶小料","py":"bdncbd","base_kcal":330.0,"base_sugar_g":40.0,"components":{"tea":46.2,"milk":92.4,"syrup":72.6,"topping":118.8}},{"id":"蜜雪冰城-椰果奶茶","brand":"蜜雪冰城","name":"椰果奶茶","aliases":["椰果"],"category":"奶茶小料","py":"ygncyg","base_kcal":310.0,"base_sugar_g":36.0,"components":{"tea":43.4,"milk":86.8,"syrup":68.2,"topping":111.6}},{"id":"蜜雪冰城-蜜桃四季春","brand":"蜜雪冰城","name":"蜜桃四季春","aliases":["蜜桃"],"category":"水果茶","py":"mtsjcmt","base_kcal":230.0,"base_sugar_g":38.0,"components":{"tea":23.0,"fruit":105.8,"syrup":92.0,"topping":9.2}},{"id":"蜜雪冰城-黑糖珍珠奶茶","brand":"蜜雪冰城","name":"黑糖珍珠奶茶","aliases":["黑糖珍珠"],"category":"奶茶小料","py":"htzznchtzz","base_kcal":360.0,"base_sugar_g":42.0,"components":{"tea":50.4,"milk":100.8,"syrup":79.2,"topping":129.6}},{"id":"茶百道-杨枝甘露","brand":"茶百道","name":"杨枝甘露","aliases":[],"category":"水果茶","py":"yzgl","base_kcal":380.0,"base_sugar_g":52.0,"components":{"tea":38.0,"fruit":174.8,"syrup":152.0,"topping":15.2}},{"id":"茶百道-招牌芋圆奶茶","brand":"茶百道","name":"招牌芋圆奶茶","aliases":["芋圆奶茶"],"category":"奶茶小料","py":"zpyyncyync","base_kcal":350.0,"base_sugar_g":40.0,"components":{"tea":49.0,"milk":98.0,"syrup":77.0,"topping":126.0}},{"id":"茶百道-豆乳玉麒麟","brand":"茶百道","name":"豆乳玉麒麟","aliases":["玉麒麟","豆乳"],"category":"奶茶","py":"dryqlyqldr","base_kcal":320.0,"base_sugar_g":30.0,"components":{"tea":70.4,"milk":147.2,"syrup":102.4}},{"id":"茶百道-红糖啵啵奶茶","brand":"茶百道","name":"红糖啵啵奶茶","aliases":["红糖啵啵"],"category":"奶茶小料","py":"htbbnchtbb","base_kcal":340.0,"base_sugar_g":42.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"茶百道-茉莉奶绿","brand":"茶百道","name":"茉莉奶绿","aliases":["奶绿"],"category":"奶茶","py":"mlnlnl","base_kcal":280.0,"base_sugar_g":32.0,"components":{"tea":61.6,"milk":128.8,"syrup":89.6}},{"id":"茶百道-芝士葡萄","brand":"茶百道","name":"芝士葡萄","aliases":[],"category":"水果茶","py":"zspt","base_kcal":330.0,"base_sugar_g":50.0,"components":{"tea":33.0,"fruit":151.8,"syrup":132.0,"topping":13.2}},{"id":"茶百道-桂花酒酿奶茶","brand":"茶百道","name":"桂花酒酿奶茶","aliases":["酒酿"],"category":"奶茶","py":"ghjnncjn","base_kcal":300.0,"base_sugar_g":34.0,"components":{"tea":66.0,"milk":138.0,"syrup":96.0}},{"id":"茶百道-生椰拿铁","brand":"茶百道","name":"生椰拿铁","aliases":["生椰"],"category":"咖啡","py":"syntsy","base_kcal":240.0,"base_sugar_g":20.0,"components":{"coffee":52.8,"milk":120.0,"syrup":67.2}},{"id":"茶百道-草莓奶冻","brand":"茶百道","name":"草莓奶冻","aliases":["奶冻"],"category":"水果茶","py":"cmndnd","base_kcal":310.0,"base_sugar_g":40.0,"components":{"tea":31.0,"fruit":142.6,"syrup":124.0,"topping":12.4}},{"id":"古茗-超a芝士葡萄","brand":"古茗","name":"超A芝士葡萄","aliases":["芝士葡萄"],"category":"水果茶","py":"czsptzspt","base_kcal":330.0,"base_sugar_g":50.0,"components":{"tea":33.0,"fruit":151.8,"syrup":132.0,"topping":13.2}},{"id":"古茗-杨枝甘露","brand":"古茗","name":"杨枝甘露","aliases":[],"category":"水果茶","py":"yzgl","base_kcal":370.0,"base_sugar_g":50.0,"components":{"tea":37.0,"fruit":170.2,"syrup":148.0,"topping":14.8}},{"id":"古茗-云雾栀子青","brand":"古茗","name":"云雾栀子青","aliases":["栀子青"],"category":"奶茶","py":"ywzzqzzq","base_kcal":260.0,"base_sugar_g":28.0,"components":{"tea":57.2,"milk":119.6,"syrup":83.2}},{"id":"古茗-布蕾脆脆奶芙","brand":"古茗","name":"布蕾脆脆奶芙","aliases":["布蕾脆脆"],"category":"奶茶小料","py":"blccnfblcc","base_kcal":340.0,"base_sugar_g":36.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"古茗-芝士奶盖四季春","brand":"古茗","name":"芝士奶盖四季春","aliases":["奶盖四季春"],"category":"奶盖茶","py":"zsngsjcngsjc","base_kcal":250.0,"base_sugar_g":26.0,"components":{"tea":85.0,"syrup":60.0,"topping":105.0}},{"id":"古茗-轻乳茶","brand":"古茗","name":"轻乳茶","aliases":["轻乳"],"category":"奶茶","py":"qrcqr","base_kcal":240.0,"base_sugar_g":22.0,"components":{"tea":52.8,"milk":110.4,"syrup":76.8}},{"id":"古茗-芋泥奶绿","brand":"古茗","name":"芋泥奶绿","aliases":["芋泥"],"category":"奶茶小料","py":"ynnlyn","base_kcal":340.0,"base_sugar_g":38.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"古茗-柠檬茶","brand":"古茗","name":"柠檬茶","aliases":["手打柠檬茶"],"category":"果饮","py":"nmcsdnmc","base_kcal":130.0,"base_sugar_g":30.0,"components":{"tea":13.0,"fruit":45.5,"syrup":71.5}},{"id":"古茗-生椰拿铁","brand":"古茗","name":"生椰拿铁","aliases":["生椰"],"category":"咖啡","py":"syntsy","base_kcal":250.0,"base_sugar_g":20.0,"components":{"coffee":55.0,"milk":125.0,"syrup":70.0}},{"id":"霸王茶姬-伯牙绝弦","brand":"霸王茶姬","name":"伯牙绝弦","aliases":["伯牙"],"category":"奶茶","py":"byjxby","base_kcal":280.0,"base_sugar_g":26.0,"components":{"tea":61.6,"milk":128.8,"syrup":89.6}},{"id":"霸王茶姬-桂馥兰香","brand":"霸王茶姬","name":"桂馥兰香","aliases":["桂馥"],"category":"奶茶","py":"gflxgf","base_kcal":290.0,"base_sugar_g":28.0,"components":{"tea":63.8,"milk":133.4,"syrup":92.8}},{"id":"霸王茶姬-花田乌龙","brand":"霸王茶姬","name":"花田乌龙","aliases":["乌龙"],"category":"奶茶","py":"htwlwl","base_kcal":270.0,"base_sugar_g":26.0,"components":{"tea":59.4,"milk":124.2,"syrup":86.4}},{"id":"霸王茶姬-青青糯山","brand":"霸王茶姬","name":"青青糯山","aliases":["糯山"],"category":"奶茶","py":"qqnsns","base_kcal":300.0,"base_sugar_g":30.0,"components":{"tea":66.0,"milk":138.0,"syrup":96.0}},{"id":"霸王茶姬-白雾红尘","brand":"霸王茶姬","name":"白雾红尘","aliases":["红尘"],"category":"奶茶","py":"bwhchc","base_kcal":260.0,"base_sugar_g":24.0,"components":{"tea":57.2,"milk":119.6,"syrup":83.2}},{"id":"霸王茶姬-万里木兰","brand":"霸王茶姬","name":"万里木兰","aliases":["木兰"],"category":"奶茶","py":"wlmlml","base_kcal":280.0,"base_sugar_g":28.0,"components":{"tea":61.6,"milk":128.8,"syrup":89.6}},{"id":"霸王茶姬-山茶韵","brand":"霸王茶姬","name":"山茶韵","aliases":["山茶"],"category":"奶茶","py":"scysc","base_kcal":270.0,"base_sugar_g":26.0,"components":{"tea":59.4,"milk":124.2,"syrup":86.4}},{"id":"一点点-波霸奶茶","brand":"一点点","name":"波霸奶茶","aliases":["波霸"],"category":"奶茶小料","py":"bbncbb","base_kcal":360.0,"base_sugar_g":42.0,"components":{"tea":50.4,"milk":100.8,"syrup":79.2,"topping":129.6}},{"id":"一点点-珍珠奶茶","brand":"一点点","name":"珍珠奶茶","aliases":["珍珠"],"category":"奶茶小料","py":"zznczz","base_kcal":340.0,"base_sugar_g":40.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"一点点-四季奶青","brand":"一点点","name":"四季奶青","aliases":["奶青"],"category":"奶茶","py":"sjnqnq","base_kcal":300.0,"base_sugar_g":34.0,"components":{"tea":66.0,"milk":138.0,"syrup":96.0}},{"id":"一点点-红茶玛奇朵","brand":"一点点","name":"红茶玛奇朵","aliases":["玛奇朵"],"category":"奶盖茶","py":"hcmqdmqd","base_kcal":320.0,"base_sugar_g":30.0,"components":{"tea":108.8,"syrup":76.8,"topping":134.4}},{"id":"一点点-阿华田","brand":"一点点","name":"阿华田","aliases":["可可"],"category":"奶茶","py":"ahtkk","base_kcal":350.0,"base_sugar_g":40.0,"components":{"tea":77.0,"milk":161.0,"syrup":112.0}},{"id":"一点点-焦糖奶茶","brand":"一点点","name":"焦糖奶茶","aliases":["焦糖"],"category":"奶茶","py":"jtncjt","base_kcal":330.0,"base_sugar_g":36.0,"components":{"tea":72.6,"milk":151.8,"syrup":105.6}},{"id":"一点点-柠檬养乐多","brand":"一点点","name":"柠檬养乐多","aliases":["养乐多"],"category":"果饮","py":"nmyldyld","base_kcal":180.0,"base_sugar_g":34.0,"components":{"tea":18.0,"fruit":63.0,"syrup":99.0}},{"id":"一点点-布丁奶茶","brand":"一点点","name":"布丁奶茶","aliases":["布丁"],"category":"奶茶小料","py":"bdncbd","base_kcal":330.0,"base_sugar_g":38.0,"components":{"tea":46.2,"milk":92.4,"syrup":72.6,"topping":118.8}},{"id":"一点点-乌龙奶茶","brand":"一点点","name":"乌龙奶茶","aliases":["乌龙"],"category":"奶茶","py":"wlncwl","base_kcal":310.0,"base_sugar_g":34.0,"components":{"tea":68.2,"milk":142.6,"syrup":99.2}},{"id":"coco都可-珍珠奶茶","brand":"CoCo都可","name":"珍珠奶茶","aliases":["珍珠"],"category":"奶茶小料","py":"zznczz","base_kcal":340.0,"base_sugar_g":40.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"coco都可-双拼奶茶","brand":"CoCo都可","name":"双拼奶茶","aliases":["双拼"],"category":"奶茶小料","py":"spncsp","base_kcal":360.0,"base_sugar_g":42.0,"components":{"tea":50.4,"milk":100.8,"syrup":79.2,"topping":129.6}},{"id":"coco都可-芋圆奶茶","brand":"CoCo都可","name":"芋圆奶茶","aliases":["芋圆"],"category":"奶茶小料","py":"yyncyy","base_kcal":350.0,"base_sugar_g":40.0,"components":{"tea":49.0,"milk":98.0,"syrup":77.0,"topping":126.0}},{"id":"coco都可-百香果双响炮","brand":"CoCo都可","name":"百香果双响炮","aliases":["双响炮"],"category":"水果茶","py":"bxgsxpsxp","base_kcal":210.0,"base_sugar_g":40.0,"components":{"tea":21.0,"fruit":96.6,"syrup":84.0,"topping":8.4}},{"id":"coco都可-奶盖四季春","brand":"CoCo都可","name":"奶盖四季春","aliases":["四季春"],"category":"奶盖茶","py":"ngsjcsjc","base_kcal":250.0,"base_sugar_g":26.0,"components":{"tea":85.0,"syrup":60.0,"topping":105.0}},{"id":"coco都可-柠檬蜜","brand":"CoCo都可","name":"柠檬蜜","aliases":["柠檬"],"category":"果饮","py":"nmmnm","base_kcal":160.0,"base_sugar_g":34.0,"components":{"tea":16.0,"fruit":56.0,"syrup":88.0}},{"id":"coco都可-红豆奶茶","brand":"CoCo都可","name":"红豆奶茶","aliases":["红豆"],"category":"奶茶小料","py":"hdnchd","base_kcal":340.0,"base_sugar_g":38.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"coco都可-布丁奶茶","brand":"CoCo都可","name":"布丁奶茶","aliases":["布丁"],"category":"奶茶小料","py":"bdncbd","base_kcal":330.0,"base_sugar_g":38.0,"components":{"tea":46.2,"milk":92.4,"syrup":72.6,"topping":118.8}},{"id":"coco都可-摩卡咖啡","brand":"CoCo都可","name":"摩卡咖啡","aliases":["摩卡"],"category":"咖啡","py":"mkkfmk","base_kcal":240.0,"base_sugar_g":24.0,"components":{"coffee":52.8,"milk":120.0,"syrup":67.2}},{"id":"沪上阿姨-血糯米奶茶","brand":"沪上阿姨","name":"血糯米奶茶","aliases":["血糯米"],"category":"奶茶小料","py":"xnmncxnm","base_kcal":350.0,"base_sugar_g":40.0,"components":{"tea":49.0,"milk":98.0,"syrup":77.0,"topping":126.0}},{"id":"沪上阿姨-芋泥波波奶茶","brand":"沪上阿姨","name":"芋泥波波奶茶","aliases":["芋泥波波"],"category":"奶茶小料","py":"ynbbncynbb","base_kcal":370.0,"base_sugar_g":40.0,"components":{"tea":51.8,"milk":103.6,"syrup":81.4,"topping":133.2}},{"id":"沪上阿姨-珍珠奶茶","brand":"沪上阿姨","name":"珍珠奶茶","aliases":["珍珠"],"category":"奶茶小料","py":"zznczz","base_kcal":330.0,"base_sugar_g":38.0,"components":{"tea":46.2,"milk":92.4,"syrup":72.6,"topping":118.8}},{"id":"沪上阿姨-现煮五谷茶","brand":"沪上阿姨","name":"现煮五谷茶","aliases":["五谷茶"],"category":"奶茶小料","py":"xzwgcwgc","base_kcal":300.0,"base_sugar_g":32.0,"components":{"tea":42.0,"milk":84.0,"syrup":66.0,"topping":108.0}},{"id":"沪上阿姨-芝士奶盖茶","brand":"沪上阿姨","name":"芝士奶盖茶","aliases":["奶盖"],"category":"奶盖茶","py":"zsngcng","base_kcal":260.0,"base_sugar_g":26.0,"components":{"tea":88.4,"syrup":62.4,"topping":109.2}},{"id":"沪上阿姨-杨枝甘露","brand":"沪上阿姨","name":"杨枝甘露","aliases":[],"category":"水果茶","py":"yzgl","base_kcal":370.0,"base_sugar_g":52.0,"components":{"tea":37.0,"fruit":170.2,"syrup":148.0,"topping":14.8}},{"id":"沪上阿姨-柠檬水","brand":"沪上阿姨","name":"柠檬水","aliases":["柠檬"],"category":"果饮","py":"nmsnm","base_kcal":120.0,"base_sugar_g":28.0,"components":{"tea":12.0,"fruit":42.0,"syrup":66.0}},{"id":"沪上阿姨-生椰拿铁","brand":"沪上阿姨","name":"生椰拿铁","aliases":["生椰"],"category":"咖啡","py":"syntsy","base_kcal":250.0,"base_sugar_g":20.0,"components":{"coffee":55.0,"milk":125.0,"syrup":70.0}},{"id":"书亦烧仙草-烧仙草奶茶","brand":"书亦烧仙草","name":"烧仙草奶茶","aliases":["烧仙草"],"category":"奶茶小料","py":"sxcncsxc","base_kcal":330.0,"base_sugar_g":38.0,"components":{"tea":46.2,"milk":92.4,"syrup":72.6,"topping":118.8}},{"id":"书亦烧仙草-芋圆烧仙草","brand":"书亦烧仙草","name":"芋圆烧仙草","aliases":["芋圆"],"category":"奶茶小料","py":"yysxcyy","base_kcal":350.0,"base_sugar_g":40.0,"components":{"tea":49.0,"milk":98.0,"syrup":77.0,"topping":126.0}},{"id":"书亦烧仙草-杨枝甘露","brand":"书亦烧仙草","name":"杨枝甘露","aliases":[],"category":"水果茶","py":"yzgl","base_kcal":370.0,"base_sugar_g":52.0,"components":{"tea":37.0,"fruit":170.2,"syrup":148.0,"topping":14.8}},{"id":"书亦烧仙草-红豆烧仙草","brand":"书亦烧仙草","name":"红豆烧仙草","aliases":["红豆"],"category":"奶茶小料","py":"hdsxchd","base_kcal":340.0,"base_sugar_g":40.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"书亦烧仙草-芝士奶盖茶","brand":"书亦烧仙草","name":"芝士奶盖茶","aliases":["奶盖"],"category":"奶盖茶","py":"zsngcng","base_kcal":260.0,"base_sugar_g":26.0,"components":{"tea":88.4,"syrup":62.4,"topping":109.2}},{"id":"书亦烧仙草-鲜果茶","brand":"书亦烧仙草","name":"鲜果茶","aliases":["水果茶"],"category":"水果茶","py":"xgcsgc","base_kcal":220.0,"base_sugar_g":40.0,"components":{"tea":22.0,"fruit":101.2,"syrup":88.0,"topping":8.8}},{"id":"书亦烧仙草-生椰烧仙草","brand":"书亦烧仙草","name":"生椰烧仙草","aliases":["生椰"],"category":"奶茶小料","py":"sysxcsy","base_kcal":320.0,"base_sugar_g":30.0,"components":{"tea":44.8,"milk":89.6,"syrup":70.4,"topping":115.2}},{"id":"瑞幸咖啡-生椰拿铁","brand":"瑞幸咖啡","name":"生椰拿铁","aliases":["生椰"],"category":"咖啡","py":"syntsy","base_kcal":220.0,"base_sugar_g":16.0,"components":{"coffee":48.4,"milk":110.0,"syrup":61.6}},{"id":"瑞幸咖啡-厚乳拿铁","brand":"瑞幸咖啡","name":"厚乳拿铁","aliases":["厚乳"],"category":"咖啡","py":"hrnthr","base_kcal":250.0,"base_sugar_g":18.0,"components":{"coffee":55.0,"milk":125.0,"syrup":70.0}},{"id":"瑞幸咖啡-拿铁","brand":"瑞幸咖啡","name":"拿铁","aliases":[],"category":"咖啡","py":"nt","base_kcal":180.0,"base_sugar_g":12.0,"components":{"coffee":39.6,"milk":90.0,"syrup":50.4}},{"id":"瑞幸咖啡-美式","brand":"瑞幸咖啡","name":"美式","aliases":["美式咖啡"],"category":"黑咖","py":"msmskf","base_kcal":10.0,"base_sugar_g":0.0,"components":{"coffee":10.0}},{"id":"瑞幸咖啡-陨石拿铁","brand":"瑞幸咖啡","name":"陨石拿铁","aliases":["陨石"],"category":"咖啡","py":"ysntys","base_kcal":280.0,"base_sugar_g":24.0,"components":{"coffee":61.6,"milk":140.0,"syrup":78.4}},{"id":"瑞幸咖啡-丝绒拿铁","brand":"瑞幸咖啡","name":"丝绒拿铁","aliases":["丝绒"],"category":"咖啡","py":"srntsr","base_kcal":260.0,"base_sugar_g":22.0,"components":{"coffee":57.2,"milk":130.0,"syrup":72.8}},{"id":"瑞幸咖啡-橙c美式","brand":"瑞幸咖啡","name":"橙C美式","aliases":["橙C"],"category":"咖啡","py":"cmsc","base_kcal":60.0,"base_sugar_g":12.0,"components":{"coffee":13.2,"milk":30.0,"syrup":16.8}},{"id":"瑞幸咖啡-抹茶拿铁","brand":"瑞幸咖啡","name":"抹茶拿铁","aliases":["抹茶"],"category":"咖啡","py":"mcntmc","base_kcal":240.0,"base_sugar_g":24.0,"components":{"coffee":52.8,"milk":120.0,"syrup":67.2}},{"id":"星巴克-拿铁","brand":"星巴克","name":"拿铁","aliases":["焦糖拿铁"],"category":"咖啡","py":"ntjtnt","base_kcal":190.0,"base_sugar_g":14.0,"components":{"coffee":41.8,"milk":95.0,"syrup":53.2}},{"id":"星巴克-美式","brand":"星巴克","name":"美式","aliases":["美式咖啡"],"category":"黑咖","py":"msmskf","base_kcal":15.0,"base_sugar_g":0.0,"components":{"coffee":15.0}},{"id":"星巴克-卡布奇诺","brand":"星巴克","name":"卡布奇诺","aliases":["卡布"],"category":"咖啡","py":"kbqnkb","base_kcal":150.0,"base_sugar_g":11.0,"components":{"coffee":33.0,"milk":75.0,"syrup":42.0}},{"id":"星巴克-焦糖玛奇朵","brand":"星巴克","name":"焦糖玛奇朵","aliases":["玛奇朵"],"category":"咖啡","py":"jtmqdmqd","base_kcal":250.0,"base_sugar_g":30.0,"components":{"coffee":55.0,"milk":125.0,"syrup":70.0}},{"id":"星巴克-摩卡","brand":"星巴克","name":"摩卡","aliases":["摩卡咖啡"],"category":"咖啡","py":"mkmkkf","base_kcal":300.0,"base_sugar_g":32.0,"components":{"coffee":66.0,"milk":150.0,"syrup":84.0}},{"id":"星巴克-星冰乐","brand":"星巴克","name":"星冰乐","aliases":["咖啡星冰乐"],"category":"冰淇淋","py":"xblkfxbl","base_kcal":350.0,"base_sugar_g":45.0,"components":{"milk":217.0,"syrup":133.0}},{"id":"星巴克-冷萃","brand":"星巴克","name":"冷萃","aliases":["冷萃咖啡"],"category":"黑咖","py":"lclckf","base_kcal":10.0,"base_sugar_g":0.0,"components":{"coffee":10.0}},{"id":"星巴克-燕麦拿铁","brand":"星巴克","name":"燕麦拿铁","aliases":["燕麦"],"category":"咖啡","py":"ymntym","base_kcal":200.0,"base_sugar_g":12.0,"components":{"coffee":44.0,"milk":100.0,"syrup":56.0}},{"id":"星巴克-抹茶拿铁","brand":"星巴克","name":"抹茶拿铁","aliases":["抹茶"],"category":"咖啡","py":"mcntmc","base_kcal":250.0,"base_sugar_g":26.0,"components":{"coffee":55.0,"milk":125.0,"syrup":70.0}},{"id":"肯德基-珍珠奶茶","brand":"肯德基","name":"珍珠奶茶","aliases":["珍珠"],"category":"奶茶小料","py":"zznczz","base_kcal":340.0,"base_sugar_g":40.0,"components":{"tea":47.6,"milk":95.2,"syrup":74.8,"topping":122.4}},{"id":"肯德基-香草拿铁","brand":"肯德基","name":"香草拿铁","aliases":["香草"],"category":"咖啡","py":"xcntxc","base_kcal":220.0,"base_sugar_g":24.0,"components":{"coffee":48.4,"milk":110.0,"syrup":61.6}},{"id":"肯德基-美式","brand":"肯德基","name":"美式","aliases":["美式咖啡"],"category":"黑咖","py":"msmskf","base_kcal":12.0,"base_sugar_g":0.0,"components":{"coffee":12.0}},{"id":"肯德基-拿铁","brand":"肯德基","name":"拿铁","aliases":[],"category":"咖啡","py":"nt","base_kcal":190.0,"base_sugar_g":14.0,"components":{"coffee":41.8,"milk":95.0,"syrup":53.2}},{"id":"肯德基-芒果冰沙","brand":"肯德基","name":"芒果冰沙","aliases":["冰沙"],"category":"冰淇淋","py":"mgbsbs","base_kcal":250.0,"base_sugar_g":38.0,"components":{"milk":155.0,"syrup":95.0}},{"id":"肯德基-摩卡","brand":"肯德基","name":"摩卡","aliases":["摩卡咖啡"],"category":"咖啡","py":"mkmkkf","base_kcal":280.0,"base_sugar_g":30.0,"components":{"coffee":61.6,"milk":140.0,"syrup":78.4}}]}</script>
+
+<script id="core-js">
+/* ============================================================
+ * 纯算法层（与 Python 桌面版 calc/ 目录一一对应，不含 DOM）
+ *   models.py      → 数据结构 + 换算常量
+ *   data_loader.py → 数据索引
+ *   matcher.py     → 名称 / 别名 / 拼音首字母 / 相似度匹配
+ *   calculator.py  → 杯型×糖度×冰量换算 + 加料叠加 + 对比建议
+ *   estimator.py   → 未收录饮品的配料模型估算（±12%）
+ * ============================================================ */
+var MilkTeaCore = (function (DATA) {
+  'use strict';
+
+  var COMPONENT_LABELS = {
+    tea: '茶底', milk: '奶基底', coffee: '咖啡基底',
+    fruit: '果汁/果肉', syrup: '糖浆', topping: '小料'
+  };
+  var COMPONENT_ORDER = ['tea', 'milk', 'coffee', 'fruit', 'syrup', 'topping'];
+  var COMPONENT_COLORS = {
+    tea: '#0f766e', milk: '#d97706', coffee: '#6b4f3a',
+    fruit: '#e11d48', syrup: '#c2410c', topping: '#7c3aed'
+  };
+
+  var KCAL_PER_BOWL_RICE = 200;   // 一碗米饭
+  var KCAL_PER_KM_RUN = 65;       // 慢跑 1 公里
+  var GRAM_PER_SUGAR_CUBE = 4.5;  // 一块方糖
+  var ESTIMATE_MARGIN = 0.12;     // 估算区间 ±12%
+  var KCAL_PER_GRAM_SUGAR = 4;
+  var MATCH_THRESHOLD = 55;
+
+  var sizes = DATA.sizes;
+  var sugars = DATA.sugar_levels;
+  var ices = DATA.ice_levels;
+  var toppings = DATA.toppings;
+  var teaBases = DATA.tea_bases;
+  var milkBases = DATA.milk_bases;
+  var drinks = DATA.drinks;
+
+  var bySize = {}, bySugar = {}, byIce = {}, byToppingId = {};
+  sizes.forEach(function (s) { bySize[s.name] = s; });
+  sugars.forEach(function (s) { bySugar[s.name] = s; });
+  ices.forEach(function (s) { byIce[s.name] = s; });
+  toppings.forEach(function (t) { byToppingId[t.id] = t; });
+
+  /* ---------- 小工具 ---------- */
+
+  // 模拟 Python 的 round：四舍六入五取偶（银行家舍入），避免与桌面版出现 0.1 偏差
+  function pyRound(value, digits) {
+    var m = Math.pow(10, digits);
+    var scaled = value * m;
+    var lower = Math.floor(scaled);
+    if (Math.abs(scaled - lower - 0.5) < 1e-9) {
+      return (lower % 2 === 0 ? lower : lower + 1) / m;
+    }
+    return Math.round(scaled) / m;
+  }
+
+  var PUNCT = /[\s\-·•_（）()【】\[\]、,，.。!！?？\/\\+]+/g;
+
+  function normalize(text) {
+    var s = String(text == null ? '' : text);
+    try { s = s.normalize('NFKC'); } catch (e) { /* 老浏览器忽略 */ }
+    return s.trim().toLowerCase().replace(PUNCT, '');
+  }
+
+  function isInitialsQuery(query) {
+    var q = normalize(query);
+    return /^[a-z]{2,}$/.test(q);
+  }
+
+  function isSubsequence(needle, haystack) {
+    var i = 0;
+    for (var j = 0; j < haystack.length && i < needle.length; j++) {
+      if (haystack[j] === needle[i]) i++;
+    }
+    return i === needle.length;
+  }
+
+  // 最长公共子序列相似度：2*LCS/(len(a)+len(b))
+  // 与 Python 的 difflib.SequenceMatcher.ratio() 在短中文名上通常完全一致；
+  // 极端情况下可能相差 1~2 分，但都在同一阈值（55）与同一档位体系内。
+  function similarity(a, b) {
+    if (!a.length && !b.length) return 1;
+    if (!a.length || !b.length) return 0;
+    var prev = new Array(b.length + 1), cur = new Array(b.length + 1);
+    for (var k = 0; k <= b.length; k++) { prev[k] = 0; cur[k] = 0; }
+    for (var i = 1; i <= a.length; i++) {
+      for (var j = 1; j <= b.length; j++) {
+        cur[j] = a[i - 1] === b[j - 1]
+          ? prev[j - 1] + 1
+          : Math.max(prev[j], cur[j - 1]);
+      }
+      var tmp = prev; prev = cur; cur = tmp;
+    }
+    return (2 * prev[b.length]) / (a.length + b.length);
+  }
+
+  function size(name) { return bySize[name] || bySize['中杯']; }
+  function sugar(name) { return bySugar[name] || bySugar['全糖']; }
+  function ice(name) { return byIce[name] || byIce['去冰']; }
+  function toppingsByIds(ids) {
+    return (ids || []).map(function (id) { return byToppingId[id]; })
+      .filter(function (t) { return !!t; });
+  }
+
+  /* ---------- 匹配 ---------- */
+  function scoreOne(query, drink) {
+    var q = normalize(query);
+    if (!q) return { score: 0, how: '' };
+    var name = normalize(drink.name);
+    var aliases = (drink.aliases || []).map(normalize);
+
+    if (q === name) return { score: 100, how: '名称精确匹配' };
+    for (var i = 0; i < aliases.length; i++) {
+      if (q === aliases[i]) return { score: 96, how: '别名精确匹配' };
+    }
+    if (name.indexOf(q) === 0) return { score: 93, how: '名称前缀匹配' };
+    if (name.indexOf(q) >= 0) return { score: 88, how: '名称包含匹配' };
+    for (var j = 0; j < aliases.length; j++) {
+      if (aliases[j].indexOf(q) >= 0) return { score: 84, how: '别名包含匹配' };
+    }
+    if (isInitialsQuery(query) && drink.py) {
+      var py = String(drink.py).toLowerCase();
+      if (py.indexOf(q) === 0) return { score: 82, how: '拼音首字母匹配' };
+      if (py.indexOf(q) >= 0) return { score: 76, how: '拼音首字母包含' };
+      if (isSubsequence(q, py)) return { score: 66, how: '拼音首字母模糊' };
+    }
+    var best = 0;
+    var pool = [name].concat(aliases);
+    for (var k = 0; k < pool.length; k++) {
+      best = Math.max(best, similarity(q, pool[k]));
+    }
+    if (best >= 0.5) return { score: 50 + best * 20, how: '相似度匹配' };
+    return { score: 0, how: '' };
+  }
+
+  function search(query, brand, limit) {
+    limit = limit || 12;
+    var q = normalize(query);
+    var out = [];
+    drinks.forEach(function (drink) {
+      if (brand && drink.brand !== brand) return;
+      var score = 0, how = '同品牌全部饮品';
+      if (q) {
+        var hit = scoreOne(q, drink);
+        score = hit.score; how = hit.how;
+      }
+      if (q && score <= 0) return;
+      if (!brand && q && drink.brand && normalize(drink.brand).indexOf(q) >= 0) {
+        score += 4;
+      }
+      if (score > 0 || !q) {
+        out.push({ drink: drink, score: pyRound(score, 1), matched_by: how });
+      }
+    });
+    out.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.drink.name.length !== b.drink.name.length) {
+        return a.drink.name.length - b.drink.name.length;
+      }
+      return a.drink.id < b.drink.id ? -1 : (a.drink.id > b.drink.id ? 1 : 0);
+    });
+    return out.slice(0, limit);
+  }
+
+  function bestMatch(query, brand) {
+    if (!normalize(query)) return null;
+    var list = search(query, brand, 1);
+    if (!list.length) return null;
+    return list[0].score >= MATCH_THRESHOLD ? list[0] : null;
+  }
+
+  /* ---------- 主路径换算 ---------- */
+  function componentLines(parts, total) {
+    var lines = [];
+    COMPONENT_ORDER.forEach(function (key) {
+      var kcal = pyRound(parts[key] || 0, 1);
+      if (kcal <= 0) return;
+      lines.push({
+        key: key,
+        label: COMPONENT_LABELS[key],
+        color: COMPONENT_COLORS[key],
+        kcal: kcal,
+        ratio: total > 0 ? kcal / total : 0
+      });
+    });
+    return lines;
+  }
+
+  function calculate(drink, sizeName, sugarName, iceName, toppingIds, dropComponent) {
+    var s = size(sizeName), su = sugar(sugarName), ic = ice(iceName);
+    var list = toppingsByIds(toppingIds);
+    var sizeF = s.factor, sugarF = su.factor, iceF = ic.liquid_factor;
+
+    var parts = {};
+    Object.keys(drink.components).forEach(function (key) {
+      if (dropComponent && key === dropComponent) return;
+      var base = drink.components[key];
+      var value;
+      if (key === 'syrup') {
+        value = base * sizeF * sugarF;
+      } else if (key === 'topping') {
+        value = base * sizeF;             // 内置小料随杯型增量
+      } else {
+        value = base * sizeF * iceF;      // 冰量只稀释液体分项
+      }
+      parts[key] = (parts[key] || 0) + value;
+    });
+
+    var extraKcal = 0, extraSugar = 0;
+    list.forEach(function (t) { extraKcal += t.kcal; extraSugar += t.sugar; });
+    if (extraKcal) { parts.topping = (parts.topping || 0) + extraKcal; }
+
+    var sum = 0;
+    Object.keys(parts).forEach(function (k) { sum += parts[k]; });
+    var total = pyRound(sum, 1);
+    var sugarG = pyRound(drink.base_sugar_g * sizeF * sugarF + extraSugar, 1);
+
+    var notes = ['基准：' + (DATA.meta.reference || '中杯 · 全糖 · 去冰') + '，已含配方默认小料'];
+    if (list.length) notes.push('额外加料按标准一份计算（不随杯型变化）');
+    if (sugarF === 0) notes.push('无糖仅指不额外加糖浆，配料本身仍含少量糖');
+
+    return {
+      drink_label: drink.brand + ' · ' + drink.name,
+      drink_id: drink.id,
+      size_name: s.name,
+      sugar_name: su.name,
+      ice_name: ic.name,
+      topping_names: list.map(function (t) { return t.name; }),
+      total_kcal: total,
+      sugar_g: sugarG,
+      components: componentLines(parts, total),
+      is_estimate: false,
+      notes: notes
+    };
+  }
+
+  /* ---------- 对比建议 ---------- */
+  function suggest(drink, sizeName, sugarName, iceName, toppingIds) {
+    var s = size(sizeName), su = sugar(sugarName), ic = ice(iceName);
+    var list = toppingsByIds(toppingIds);
+    var base = calculate(drink, s.name, su.name, ic.name, toppingIds);
+    var out = [];
+
+    function add(label, result) {
+      var dk = pyRound(result.total_kcal - base.total_kcal, 1);
+      var ds = pyRound(result.sugar_g - base.sugar_g, 1);
+      if (dk < 0) {
+        out.push({
+          label: label, total_kcal: result.total_kcal, sugar_g: result.sugar_g,
+          delta_kcal: dk, delta_sugar: ds
+        });
+      }
+    }
+
+    var three = sugar('三分糖');
+    if (su.factor > three.factor) {
+      add('换成三分糖', calculate(drink, s.name, '三分糖', ic.name, toppingIds));
+    }
+
+    var naigai = null;
+    list.forEach(function (t) { if (t.name === '奶盖') naigai = t; });
+    if (naigai) {
+      var rest = list.filter(function (t) { return t.id !== naigai.id; })
+        .map(function (t) { return t.id; });
+      add('去掉奶盖', calculate(drink, s.name, su.name, ic.name, rest));
+    } else if (list.length) {
+      add('去掉全部加料', calculate(drink, s.name, su.name, ic.name, []));
+    } else if ((drink.components.topping || 0) > 0) {
+      add('去掉内置小料', calculate(drink, s.name, su.name, ic.name, [], 'topping'));
+    }
+
+    if (su.factor > 0) {
+      add('换成无糖', calculate(drink, s.name, '无糖', ic.name, toppingIds));
+    }
+    return out.slice(0, 3);
+  }
+
+  /* ---------- 备路径：配料模型估算 ---------- */
+  function estimate(name, sizeName, sugarName, iceName, toppingIds, teaBaseId, milkBaseId, syrupOverride) {
+    var s = size(sizeName), su = sugar(sugarName), ic = ice(iceName);
+    var list = toppingsByIds(toppingIds);
+    var teaBase = teaBases.filter(function (t) { return t.id === teaBaseId; })[0] || teaBases[0];
+    var milkBase = milkBases.filter(function (m) { return m.id === milkBaseId; })[0] || milkBases[0];
+
+    var volume = Number(s.ml);
+    var milkShare = Math.min(Math.max(Number(milkBase.share), 0), 0.9);
+
+    var milkKcal = milkBase.kcal_per_100ml * volume * milkShare / 100;
+    var teaKcal = teaBase.kcal_per_100ml * volume * (1 - milkShare) / 100;
+
+    var concentration = (syrupOverride == null)
+      ? su.syrup_g_per_100ml
+      : Math.max(Number(syrupOverride), 0);
+    var syrupGrams = concentration * volume / 100;
+    var syrupKcal = syrupGrams * KCAL_PER_GRAM_SUGAR;
+
+    var toppingKcal = 0, toppingSugar = 0;
+    list.forEach(function (t) { toppingKcal += t.kcal; toppingSugar += t.sugar; });
+
+    teaKcal *= ic.liquid_factor;   // 冰量只影响茶汤部分
+
+    var parts = { tea: teaKcal, milk: milkKcal, syrup: syrupKcal, topping: toppingKcal };
+    var sum = parts.tea + parts.milk + parts.syrup + parts.topping;
+    var total = pyRound(sum, 1);
+    var totalSugar = pyRound(syrupGrams + toppingSugar, 1);
+
+    var low = pyRound(total * (1 - ESTIMATE_MARGIN) / 10, 0) * 10;
+    var high = pyRound(total * (1 + ESTIMATE_MARGIN) / 10, 0) * 10;
+
+    return {
+      drink_label: String(name).trim() + '（未收录·估算）',
+      drink_id: null,
+      size_name: s.name,
+      sugar_name: su.name,
+      ice_name: ic.name,
+      topping_names: list.map(function (t) { return t.name; }),
+      total_kcal: total,
+      sugar_g: totalSugar,
+      components: componentLines(parts, total),
+      is_estimate: true,
+      range_low: low,
+      range_high: high,
+      tea_base: teaBase.name,
+      milk_base: milkBase.name,
+      concentration: concentration,
+      notes: [
+        '按 ' + s.ml + ' ml 容量、' + teaBase.name + ' + ' + milkBase.name +
+          '、糖浆 ' + concentration.toFixed(1) + ' g/100ml 配料模型推算',
+        '未收录饮品的误差较大，结果仅供参考'
+      ]
+    };
+  }
+
+  function riceBowls(kcal) { return kcal / KCAL_PER_BOWL_RICE; }
+  function runKm(kcal) { return kcal / KCAL_PER_KM_RUN; }
+  function sugarCubes(g) { return g / GRAM_PER_SUGAR_CUBE; }
+
+  var brands = [];
+  drinks.forEach(function (d) {
+    if (brands.indexOf(d.brand) < 0) brands.push(d.brand);
+  });
+
+  return {
+    meta: DATA.meta,
+    sizes: sizes,
+    sugars: sugars,
+    ices: ices,
+    toppings: toppings,
+    teaBases: teaBases,
+    milkBases: milkBases,
+    drinks: drinks,
+    brands: brands,
+    componentLabels: COMPONENT_LABELS,
+    componentOrder: COMPONENT_ORDER,
+    componentColors: COMPONENT_COLORS,
+    MATCH_THRESHOLD: MATCH_THRESHOLD,
+    ESTIMATE_MARGIN: ESTIMATE_MARGIN,
+    normalize: normalize,
+    similarity: similarity,
+    pyRound: pyRound,
+    scoreOne: scoreOne,
+    search: search,
+    bestMatch: bestMatch,
+    calculate: calculate,
+    suggest: suggest,
+    estimate: estimate,
+    riceBowls: riceBowls,
+    runKm: runKm,
+    sugarCubes: sugarCubes,
+    size: size, sugar: sugar, ice: ice
+  };
+})(JSON.parse(document.getElementById('drink-data').textContent));
+</script>
+
+
+<script>
+const C=MilkTeaCore,$=id=>document.getElementById(id);
+let custom=false, choice={}, extras=new Set(), report='';
+function options(id,list){$(id).replaceChildren(...list.map(x=>new Option(x.name,x.id)))}
+function build(){
+ options('brand',[{name:'全部品牌',id:''},...C.brands.map(x=>({name:x,id:x}))]);
+ options('tea',C.teaBases);options('milk',C.milkBases);
+ for(let k of ['sizes','sugars','ices','extras']){
+ let group=$(k);
+ for(let t of (k==='extras'?C.toppings:C[k])){
+ let b=document.createElement('button');b.textContent=t.name;b.dataset.id=t.id||t.name;
+ if(t.ml||t.kcal!=null){let a=document.createElement(t.ml?'small':'span');a.textContent=t.ml?t.ml+' ml':'+'+t.kcal;b.append(a)}
+ b.onclick=()=>{if(k==='extras'){extras.has(t.id)?extras.delete(t.id):extras.add(t.id)}else choice[k]=t.name;update()};group.append(b)
+ }}
+}
+function drinks(){
+ let q=$('q').value.trim(),brand=$('brand').value||null;
+ let a=C.search(q,brand,114).filter(m=>!q||m.score>=C.MATCH_THRESHOLD||m.drink.name.includes(q)||m.drink.py.includes(q.toLowerCase())).map(m=>({id:m.drink.id,name:m.drink.brand+' · '+m.drink.name}));
+ options('drink',a);$('msg').textContent=a.length?(q?'找到 '+a.length+' 款，请确认所选饮品。':''):'没找到这款饮品，可切换到“按配料算”。';update()
+}
+function update(){
+ for(let k of ['sizes','sugars','ices','extras'])for(let b of $(k).children)b.setAttribute('aria-pressed',k==='extras'?extras.has(b.dataset.id):choice[k]===b.dataset.id);
+ $('catalog').hidden=custom;$('custom').hidden=!custom;$('menu').setAttribute('aria-pressed',!custom);$('recipe').setAttribute('aria-pressed',custom);
+ let drink=C.drinks.find(d=>d.id===$('drink').value),s=$('syrup'),bad=custom&&!s.validity.valid,v=custom&&s.value!==''?s.valueAsNumber:null;
+ s.setAttribute('aria-invalid',bad);$('err').textContent=bad?'请输入 0 到 100 之间的数值，最多一位小数。':'';$('sweet').hidden=v!==null;
+ $('manual').hidden=true;$('copy').textContent='复制这杯的结果';
+ let empty=bad||(!custom&&!drink);$('copy').disabled=empty;$('bars').replaceChildren();$('comparison').replaceChildren();
+ if(empty){$('name').textContent=bad?'请检查糖量':'请选择饮品';$('kcal').textContent='—';for(let id of ['spec','note','summary','live'])$(id).textContent='';$('quick').hidden=true;return}
+ $('quick').hidden=false;
+ let args=[choice.sizes,choice.sugars,choice.ices,[...extras]],r=custom?C.estimate('自选配料',...args,$('tea').value,$('milk').value,v):C.calculate(drink,...args);
+ let title=custom?r.tea_base+' · '+r.milk_base:r.drink_label;
+ $('liquid').setAttribute('fill',custom?'#e9b776':drink.components.fruit?'#d598ae':'#e9b776');
+ let spec=[r.size_name+' '+C.size(r.size_name).ml+' ml',v===null?r.sugar_name:v+' g/100 ml',r.ice_name,...r.topping_names.map(t=>'加'+t)].join(' · ');
+ $('name').textContent=title;$('kcal').textContent=Math.round(r.total_kcal);$('spec').textContent=spec;
+ let total='约 '+Math.round(r.total_kcal)+' kcal / 杯';$('summary').textContent=total;$('live').textContent=title+'，'+total;
+ function line(el,a,b){let l=document.createElement('div');l.className='line';let n=document.createElement('b');n.textContent=b;l.append(a,n);$(el).append(l)}
+ for(let x of r.components){line('bars',x.label,x.kcal+' kcal');let t=document.createElement('div');t.className='track';let b=document.createElement('div');b.style.width=Math.min(100,x.ratio*100)+'%';if(x.key==='syrup')b.style.background='#dfacaa';t.append(b);$('bars').append(t)}
+ let sugar=custom?r.sugar_g:C.pyRound((drink.components.syrup||0)*C.size(r.size_name).factor*C.sugar(r.sugar_name).factor/4+C.toppings.filter(t=>extras.has(t.id)).reduce((a,t)=>a+t.sugar,0),1);
+ let note='糖浆和额外加料的糖量估计约 '+sugar+' g，未计入奶、水果等配料自带的糖。'+(custom?'按配料估算，冰量只调整茶汤。':'以中杯、全糖、去冰为基准，默认配料已计入。');
+ $('note').textContent=note;
+ if(!custom){let a=C.suggest(drink,...args);if(a.length){let h=document.createElement('h2');h.textContent='只改一项，能少多少？';$('comparison').append(h);for(let x of a)line('comparison',x.label,'少 '+(-x.delta_kcal)+' kcal')}}
+ report=[title,spec,total,$('bars').innerText,$('comparison').innerText,note,'课程估算，仅供参考。'].join('\n')
+}
+function reset(){custom=false;choice={sizes:'中杯',sugars:'全糖',ices:'去冰'};extras.clear();$('syrup').value=$('q').value=$('brand').value='';$('tea').selectedIndex=1;$('milk').selectedIndex=2;drinks();$('drink').value='喜茶-多肉葡萄';update()}
+$('menu').onclick=()=>{custom=false;update()};$('recipe').onclick=()=>{custom=true;update()};
+$('brand').onchange=$('q').oninput=drinks;
+$('drink').onchange=$('tea').onchange=$('milk').onchange=$('syrup').oninput=update;
+$('reset').onclick=reset;$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(report);$('copy').textContent='已复制'}catch{let m=$('manual');m.hidden=false;m.value=report;m.select();$('copy').textContent='请手动复制下方内容'}};build();reset()
+</script></body></html>
